@@ -96,9 +96,13 @@ Decimal types
      - ``decimal.Decimal``
      - Up to 76 digits
 
-Both conversion modes preserve the decimal's precision and scale. For example,
-a coefficient of ``1`` with scale ``-2`` becomes ``Decimal("1E+2")``, keeping the
-exponent when you serialize the model to JSON.
+For a ``Decimal`` field, both conversion modes preserve the value's precision
+and scale. A coefficient of ``1`` with scale ``-2`` becomes ``Decimal("1E+2")``.
+
+In validated mode, an ``int`` field receives the same value as ``"100"`` for
+Pydantic to parse. If a ``Decimal`` field and an ``int`` field share an alias,
+Pydantic reads that one string for both fields, so the decimal's value is
+preserved but its exponent becomes zero.
 
 Boolean and string types
 ------------------------
