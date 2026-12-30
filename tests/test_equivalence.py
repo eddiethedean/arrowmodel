@@ -83,6 +83,11 @@ def primitive_kinds(finite: bool) -> list[Kind]:
         Kind(pa.float32(), _floats(32, finite), float),
         Kind(pa.float64(), _floats(64, finite), float),
         Kind(
+            pa.decimal128(5, -2),
+            st.integers(-99999, 99999).map(lambda n: Decimal(f"{n}E+2")),
+            Decimal,
+        ),
+        Kind(
             pa.decimal128(20, 5),
             st.decimals(min_value=-(10**14), max_value=10**14, places=5),
             Decimal,

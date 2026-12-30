@@ -96,8 +96,9 @@ Decimal types
      - ``decimal.Decimal``
      - Up to 76 digits
 
-Decimal values are converted to ``decimal.Decimal`` with full precision -- no
-intermediate float conversion that would lose significant digits.
+Both conversion modes preserve the decimal's precision and scale. For example,
+a coefficient of ``1`` with scale ``-2`` becomes ``Decimal("1E+2")``, keeping the
+exponent when you serialize the model to JSON.
 
 Boolean and string types
 ------------------------

@@ -77,8 +77,22 @@ class TestFloat16:
 
 
 # ---------------------------------------------------------------------------
-# Decimal128 tests
+# Decimal tests
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("validate", [False, True])
+@pytest.mark.parametrize(
+    "dtype", [pa.decimal32(5, -2), pa.decimal64(5, -2), pa.decimal128(5, -2), pa.decimal256(5, -2)]
+)
+def test_negative_decimal_scale(dtype: pa.DataType, validate: bool) -> None:
+    """Decimal equality alone misses a change from 1E+2 to 100."""
+    values = [decimal.Decimal(s) for s in ("1E+2", "-120E+2", "0E+2")]
+    batch = pa.record_batch({"amount": pa.array(values, type=dtype)})
+    models = ArrowModelConverter(DecimalModel, validate=validate).convert(batch)
+    for model, row in zip(models, batch.to_pylist(), strict=True):
+        assert model.amount is not None
+        assert model.amount.as_tuple() == row["amount"].as_tuple()
 
 
 class TestDecimal128:

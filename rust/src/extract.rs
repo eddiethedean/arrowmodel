@@ -109,6 +109,20 @@ fn import_decimal_cls(py: Python<'_>) -> PyResult<PyObject> {
     Ok(py.import("decimal")?.getattr("Decimal")?.unbind())
 }
 
+/// Arrow's formatter expands a negative scale into trailing zeros. Keep the
+/// coefficient and exponent separate so Decimal("1E+2") retains its scale.
+fn decimal_string<T: arrow_array::types::DecimalType>(
+    arr: &arrow_array::PrimitiveArray<T>,
+    row: usize,
+) -> String {
+    let scale = arr.scale();
+    if scale < 0 {
+        format!("{}E+{}", arr.value(row), scale.unsigned_abs())
+    } else {
+        arr.value_as_string(row)
+    }
+}
+
 /// Pre-resolved nested Pydantic model plan for a column subtree.
 ///
 /// Built once per column by [`build_model_plan`] and threaded (by reference)
@@ -579,16 +593,16 @@ impl<'a> ColumnExtractor<'a> {
                 return constructor.build(py, values);
             }
             ColumnExtractor::Decimal128(arr, decimal_cls) => {
-                decimal_cls.bind(py).call1((arr.value_as_string(row),))?
+                decimal_cls.bind(py).call1((decimal_string(arr, row),))?
             }
             ColumnExtractor::Decimal256(arr, decimal_cls) => {
-                decimal_cls.bind(py).call1((arr.value_as_string(row),))?
+                decimal_cls.bind(py).call1((decimal_string(arr, row),))?
             }
             ColumnExtractor::Decimal32(arr, decimal_cls) => {
-                decimal_cls.bind(py).call1((arr.value_as_string(row),))?
+                decimal_cls.bind(py).call1((decimal_string(arr, row),))?
             }
             ColumnExtractor::Decimal64(arr, decimal_cls) => {
-                decimal_cls.bind(py).call1((arr.value_as_string(row),))?
+                decimal_cls.bind(py).call1((decimal_string(arr, row),))?
             }
             ColumnExtractor::Binary(arr) => PyBytes::new(py, arr.value(row)).into_any(),
             ColumnExtractor::LargeBinary(arr) => PyBytes::new(py, arr.value(row)).into_any(),
@@ -693,10 +707,10 @@ impl<'a> ColumnExtractor<'a> {
                 }
                 Value::Object(map)
             }
-            ColumnExtractor::Decimal128(arr, _) => Value::String(arr.value_as_string(row)),
-            ColumnExtractor::Decimal256(arr, _) => Value::String(arr.value_as_string(row)),
-            ColumnExtractor::Decimal32(arr, _) => Value::String(arr.value_as_string(row)),
-            ColumnExtractor::Decimal64(arr, _) => Value::String(arr.value_as_string(row)),
+            ColumnExtractor::Decimal128(arr, _) => Value::String(decimal_string(arr, row)),
+            ColumnExtractor::Decimal256(arr, _) => Value::String(decimal_string(arr, row)),
+            ColumnExtractor::Decimal32(arr, _) => Value::String(decimal_string(arr, row)),
+            ColumnExtractor::Decimal64(arr, _) => Value::String(decimal_string(arr, row)),
             // Binary is emitted as a base64 string: raw bytes are not valid
             // UTF-8 and cannot round-trip through a JSON string. NOTE: Pydantic's
             // default decodes a JSON string into `bytes` as UTF-8, so a plain
